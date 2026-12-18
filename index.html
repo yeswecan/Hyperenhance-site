@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hyperenhance — Audio Super-Resolution Demo</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="icon" type="image/png" href="./static/images/hyperenhance_logo.png">
+
+  <script>
+    function toggleSpectrogram(id, btn) {
+      const img = document.getElementById(id);
+      if (!img) return;
+      const isHidden = img.style.display === 'none' || img.style.display === '';
+      if (isHidden) {
+        img.style.display = 'block';
+        if (btn) {
+          btn.textContent = 'Hide Spectrogram';
+          btn.classList.add('is-open');
+        }
+      } else {
+        img.style.display = 'none';
+        if (btn) {
+          btn.textContent = 'See Spectrogram';
+          btn.classList.remove('is-open');
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --logo-blue: #2cdcff;
+      --logo-blue-hover: #5ce6ff;
+      --logo-white: #f5fbff;
+      --bg-page: #141416;
+      --bg-panel: #1f1f23;
+      --bg-control: #2a2a30;
+      --border-subtle: #32323a;
+    }
+
+    html, body {
+      background-color: var(--bg-page);
+      color: #e4e4e8;
+      min-height: 100vh;
+    }
+
+    .hero {
+      background-color: transparent;
+    }
+
+    .hero-body {
+      padding-top: 3rem;
+      padding-bottom: 1.5rem;
+    }
+
+    .brand-logo {
+      display: block;
+      margin: 0 auto 1rem auto;
+      max-width: 440px;
+      width: 85%;
+      height: auto;
+    }
+
+    .author-line {
+      color: #b5b5be;
+      font-size: 1.08rem;
+      margin-top: 0.25rem;
+      letter-spacing: 0.01em;
+    }
+
+    .author-line a {
+      color: var(--logo-blue);
+      text-decoration: none;
+    }
+
+    .author-line a:hover {
+      color: var(--logo-white);
+      text-decoration: underline;
+    }
+
+    h1, h2, h3, .title, .subtitle {
+      color: var(--logo-white) !important;
+    }
+
+    .abstract-section {
+      padding-top: 1rem;
+      padding-bottom: 1.5rem;
+    }
+
+    .abstract-section .content p {
+      color: #d4d4dc;
+      line-height: 1.72;
+      font-size: 1.02rem;
+    }
+
+    .demo-section {
+      padding-top: 2rem;
+      padding-bottom: 2rem;
+    }
+
+    .box.audio-box {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      color: #e4e4e8;
+    }
+
+    .box.audio-box hr {
+      background-color: #2e2e36;
+      height: 1px;
+      margin: 1rem 0;
+    }
+
+    .row-label {
+      margin-bottom: 0.4rem;
+    }
+
+    .row-label b {
+      color: var(--logo-white);
+    }
+
+    .row-label.is-ours-label b {
+      color: var(--logo-blue);
+    }
+
+    .audio-row.is-ours {
+      background-color: #232a30;
+      border-left: 3px solid var(--logo-blue);
+      margin: -0.35rem -0.85rem;
+      padding: 0.65rem 0.85rem 0.65rem calc(0.85rem - 3px);
+      border-radius: 6px;
+    }
+
+    audio {
+      background-color: var(--bg-control);
+      border-radius: 6px;
+      color-scheme: dark;
+    }
+
+    .button.is-link.is-light {
+      background-color: var(--logo-blue);
+      color: #0e1116;
+      border: 1px solid var(--logo-blue);
+      font-weight: 600;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .button.is-link.is-light:hover {
+      background-color: var(--logo-blue-hover);
+      color: #0e1116;
+      border-color: var(--logo-blue-hover);
+    }
+
+    .button.is-link.is-light.is-open {
+      background-color: transparent;
+      color: var(--logo-blue);
+      border: 1px solid var(--logo-blue);
+    }
+
+    .button.is-link.is-light.is-open:hover {
+      background-color: rgba(44, 220, 255, 0.12);
+      color: var(--logo-white);
+      border-color: var(--logo-blue-hover);
+    }
+
+    .notification.is-info.is-light {
+      background-color: var(--bg-panel) !important;
+      color: #d6eef5 !important;
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--logo-blue);
+    }
+
+    .notification.is-info.is-light strong {
+      color: var(--logo-white);
+    }
+
+    .spec-img {
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .footer {
+      background-color: #101012;
+      color: #9a9aa6;
+      border-top: 1px solid var(--border-subtle);
+      padding: 2.5rem 1.5rem;
+    }
+
+    .footer a {
+      color: var(--logo-blue);
+    }
+
+    @media (max-width: 640px) {
+      .audio-controls-row {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 0.5rem;
+      }
+      .audio-controls-row audio {
+        width: 100% !important;
+      }
+      .audio-controls-row button {
+        margin-left: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container has-text-centered">
+      <img class="brand-logo" src="./static/images/hyperenhance_logo.png" alt="Hyperenhance — Latent Bridge Model">
+      <p class="author-line">
+        Alexey Popov, 2026, <a href="mailto:yeswecan8@yandex.ru">yeswecan8@yandex.ru</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section abstract-section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3 has-text-centered">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Audio super-resolution requires reconstructing missing high-frequency content while preserving the acoustic identity, temporal structure, and spectral dynamics of the observed signal. This challenge becomes particularly pronounced across heterogeneous acoustic domains, where harmonic, stochastic, and transient components require fundamentally different forms of reconstruction.
+          </p>
+          <p>
+            We present Hyperenhance, a unified generative model for bandwidth extension of speech, singing, music, percussion, and environmental sounds at 48 kHz. Hyperenhance employs a 184-million-parameter diffusion transformer that learns a stochastic bridge between degraded and high-resolution representations of a frozen stereo audio variational autoencoder. Explicit conditioning on both observed and requested bandwidths enables a single model to accommodate varying degrees of spectral degradation without domain-specific architectures, semantic labels, or deterministic high-frequency synthesis. Training operates entirely in latent space using precomputed endpoint pairs, eliminating the need for backpropagation through the audio codec.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 0rem; padding-bottom: 1rem;">
+  <div class="container is-max-desktop">
+    <div class="notification is-info has-text-centered is-light" style="margin-top: 0; margin-bottom: 0.5rem;">
+      🎧 <strong>For best experience:</strong> Please use high-quality headphones to enjoy the full fidelity of the audio demos.<br>
+      🔍 <strong>Compare all spectrograms of one audio at once</strong>: Try zooming out the page with <strong>"Ctrl" + "-"</strong> in your browser.
+    </div>
+  </div>
+</section>
+
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">ESC-50, 8kHz input</h2>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/low/1-85168-A-39_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_0_0" src="demos/demo_audio_additional_8k/low/1-85168-A-39_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/hyperenhance/1-85168-A-39.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_0_1" src="demos/demo_audio_additional_8k/hyperenhance/1-85168-A-39_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/ours/1-85168-A-39.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_0_2" src="demos/demo_audio_additional_8k/ours/1-85168-A-39.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/audiosr/1-85168-A-39.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_0_3" src="demos/demo_audio_additional_8k/audiosr/1-85168-A-39_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/low/1-79220-A-17_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_1_0" src="demos/demo_audio_additional_8k/low/1-79220-A-17_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/hyperenhance/1-79220-A-17.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_1_1" src="demos/demo_audio_additional_8k/hyperenhance/1-79220-A-17_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/ours/1-79220-A-17.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_1_2" src="demos/demo_audio_additional_8k/ours/1-79220-A-17.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/audiosr/1-79220-A-17.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_1_3" src="demos/demo_audio_additional_8k/audiosr/1-79220-A-17_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/low/3-166546-B-34_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_2_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_2_0" src="demos/demo_audio_additional_8k/low/3-166546-B-34_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/hyperenhance/3-166546-B-34.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_2_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_2_1" src="demos/demo_audio_additional_8k/hyperenhance/3-166546-B-34_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/ours/3-166546-B-34.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_2_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_2_2" src="demos/demo_audio_additional_8k/ours/3-166546-B-34.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_8k/audiosr/3-166546-B-34.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_0_2_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_0_2_3" src="demos/demo_audio_additional_8k/audiosr/3-166546-B-34_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">ESC-50, 16kHz input</h2>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/low/1-17742-A-12_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_0_0" src="demos/demo_audio_additional_16k/low/1-17742-A-12_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/hyperenhance/1-17742-A-12.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_0_1" src="demos/demo_audio_additional_16k/hyperenhance/1-17742-A-12_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/ours/1-17742-A-12.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_0_2" src="demos/demo_audio_additional_16k/ours/1-17742-A-12.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/audiosr/1-17742-A-12.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_0_3" src="demos/demo_audio_additional_16k/audiosr/1-17742-A-12_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low (Volume may be high)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/low/1-72195-A-37_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_1_0" src="demos/demo_audio_additional_16k/low/1-72195-A-37_8k_spectrogram.png" loading="lazy" alt="Low (Volume may be high) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours) (Volume may be high)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/hyperenhance/1-72195-A-37.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_1_1" src="demos/demo_audio_additional_16k/hyperenhance/1-72195-A-37_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) (Volume may be high) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM (Volume may be high)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/ours/1-72195-A-37.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_1_2" src="demos/demo_audio_additional_16k/ours/1-72195-A-37.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM (Volume may be high) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR (Volume may be high)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/audiosr/1-72195-A-37.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_1_3" src="demos/demo_audio_additional_16k/audiosr/1-72195-A-37_spectrogram.png" loading="lazy" alt="AudioSR (Volume may be high) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/low/1-90797-A-15_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_2_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_2_0" src="demos/demo_audio_additional_16k/low/1-90797-A-15_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/hyperenhance/1-90797-A-15.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_2_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_2_1" src="demos/demo_audio_additional_16k/hyperenhance/1-90797-A-15_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/ours/1-90797-A-15.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_2_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_2_2" src="demos/demo_audio_additional_16k/ours/1-90797-A-15.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_audio_additional_16k/audiosr/1-90797-A-15.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_1_2_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_1_2_3" src="demos/demo_audio_additional_16k/audiosr/1-90797-A-15_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Song-Describer-Dataset, 8kHz input</h2>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/low/35349.2min_seg000_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_0_0" src="demos/demo_from_songdes_8k/low/35349.2min_seg000_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/hyperenhance/35349.2min_seg000.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_0_1" src="demos/demo_from_songdes_8k/hyperenhance/35349.2min_seg000_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/ours/35349.2min_seg000.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_0_2" src="demos/demo_from_songdes_8k/ours/35349.2min_seg000.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/audiosr/35349.2min_seg000.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_0_3" src="demos/demo_from_songdes_8k/audiosr/35349.2min_seg000_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/low/35349.2min_seg011_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_1_0" src="demos/demo_from_songdes_8k/low/35349.2min_seg011_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/hyperenhance/35349.2min_seg011.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_1_1" src="demos/demo_from_songdes_8k/hyperenhance/35349.2min_seg011_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/ours/35349.2min_seg011.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_1_2" src="demos/demo_from_songdes_8k/ours/35349.2min_seg011.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/audiosr/35349.2min_seg011.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_1_3" src="demos/demo_from_songdes_8k/audiosr/35349.2min_seg011_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/low/7096.2min_seg017_8k.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_2_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_2_0" src="demos/demo_from_songdes_8k/low/7096.2min_seg017_8k_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/hyperenhance/7096.2min_seg017.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_2_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_2_1" src="demos/demo_from_songdes_8k/hyperenhance/7096.2min_seg017_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/ours/7096.2min_seg017.wav_0.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_2_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_2_2" src="demos/demo_from_songdes_8k/ours/7096.2min_seg017.wav_0_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_8k/audiosr/7096.2min_seg017.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_2_2_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_2_2_3" src="demos/demo_from_songdes_8k/audiosr/7096.2min_seg017_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Song-Describer-Dataset, 16kHz input</h2>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/low/1245192.2min_seg012.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_0_0" src="demos/demo_from_songdes_16k/low/1245192.2min_seg012_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/hyperenhance/1245192.2min_seg012.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_0_1" src="demos/demo_from_songdes_16k/hyperenhance/1245192.2min_seg012_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/ours/1245192.2min_seg012.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_0_2" src="demos/demo_from_songdes_16k/ours/1245192.2min_seg012_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/audiosr/1245192.2min_seg012.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_0_3" src="demos/demo_from_songdes_16k/audiosr/1245192.2min_seg012_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/low/14348.2min_seg017.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_1_0" src="demos/demo_from_songdes_16k/low/14348.2min_seg017_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/hyperenhance/14348.2min_seg017.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_1_1" src="demos/demo_from_songdes_16k/hyperenhance/14348.2min_seg017_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/ours/14348.2min_seg017.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_1_2" src="demos/demo_from_songdes_16k/ours/14348.2min_seg017_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/audiosr/14348.2min_seg017.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_1_3" src="demos/demo_from_songdes_16k/audiosr/14348.2min_seg017_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/low/642167.2min_seg010.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_2_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_2_0" src="demos/demo_from_songdes_16k/low/642167.2min_seg010_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/hyperenhance/642167.2min_seg010.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_2_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_2_1" src="demos/demo_from_songdes_16k/hyperenhance/642167.2min_seg010_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/ours/642167.2min_seg010.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_2_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_2_2" src="demos/demo_from_songdes_16k/ours/642167.2min_seg010_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/demo_from_songdes_16k/audiosr/642167.2min_seg010.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_3_2_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_3_2_3" src="demos/demo_from_songdes_16k/audiosr/642167.2min_seg010_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">VCTK, 8kHz input</h2>
+    <div class="box audio-box">
+      <h3 class="subtitle is-5">Audio 1</h3>
+      <div class="audio-row">
+        <p class="row-label"><b>Ground Truth</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_gt.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_0" src="demos/vctk/1_gt_spectrogram.png" loading="lazy" alt="Ground Truth spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Input</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_input.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_1" src="demos/vctk/1_input_spectrogram.png" loading="lazy" alt="Input spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Nu-Wave2</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_nuwave2.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_2" src="demos/vctk/1_nuwave2_spectrogram.png" loading="lazy" alt="Nu-Wave2 spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>NVSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_nvsr.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_3" src="demos/vctk/1_nvsr_spectrogram.png" loading="lazy" alt="NVSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Frepainter</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_frepainter.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_4', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_4" src="demos/vctk/1_frepainter_spectrogram.png" loading="lazy" alt="Frepainter spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Flowhigh</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_flowhigh.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_5', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_5" src="demos/vctk/1_flowhigh_spectrogram.png" loading="lazy" alt="Flowhigh spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_audiosr.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_6', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_6" src="demos/vctk/1_audiosr_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_ours.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_7', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_7" src="demos/vctk/1_ours_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/1_hyperenhance.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_0_8', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_0_8" src="demos/vctk/1_hyperenhance_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+      <h3 class="subtitle is-5">Audio 2</h3>
+      <div class="audio-row">
+        <p class="row-label"><b>Ground Truth</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_gt.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_0" src="demos/vctk/2_gt_spectrogram.png" loading="lazy" alt="Ground Truth spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Input</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_input.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_1" src="demos/vctk/2_input_spectrogram.png" loading="lazy" alt="Input spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Nu-Wave2</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_nuwave2.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_2" src="demos/vctk/2_nuwave2_spectrogram.png" loading="lazy" alt="Nu-Wave2 spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>NVSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_nvsr.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_3" src="demos/vctk/2_nvsr_spectrogram.png" loading="lazy" alt="NVSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Frepainter</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_frepainter.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_4', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_4" src="demos/vctk/2_frepainter_spectrogram.png" loading="lazy" alt="Frepainter spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>Flowhigh</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_flowhigh.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_5', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_5" src="demos/vctk/2_flowhigh_spectrogram.png" loading="lazy" alt="Flowhigh spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_audiosr.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_6', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_6" src="demos/vctk/2_audiosr_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_ours.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_7', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_7" src="demos/vctk/2_ours_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/vctk/2_hyperenhance.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_4_1_8', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_4_1_8" src="demos/vctk/2_hyperenhance_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">AudioLDM2 on AudioCaps, 16kHz input</h2>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/low/48.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_0_0" src="demos/audiocaps_audioldm2/low/48_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/hyperenhance/48.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_0_1" src="demos/audiocaps_audioldm2/hyperenhance/48_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/ours/48.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_0_2" src="demos/audiocaps_audioldm2/ours/48_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/audiosr/48.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_0_3" src="demos/audiocaps_audioldm2/audiosr/48_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/low/20.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_1_0" src="demos/audiocaps_audioldm2/low/20_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/hyperenhance/20.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_1_1" src="demos/audiocaps_audioldm2/hyperenhance/20_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/ours/20.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_1_2" src="demos/audiocaps_audioldm2/ours/20_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/audiosr/20.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_1_3" src="demos/audiocaps_audioldm2/audiosr/20_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/low/47.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_2_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_2_0" src="demos/audiocaps_audioldm2/low/47_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/hyperenhance/47.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_2_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_2_1" src="demos/audiocaps_audioldm2/hyperenhance/47_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/ours/47.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_2_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_2_2" src="demos/audiocaps_audioldm2/ours/47_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/audiocaps_audioldm2/audiosr/47.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_5_2_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_5_2_3" src="demos/audiocaps_audioldm2/audiosr/47_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">QA-MDT on MusicCaps, 16kHz input</h2>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/low/-hSMzrWZCAE.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_0_0" src="demos/musiccaps_qamdt/low/-hSMzrWZCAE_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/hyperenhance/-hSMzrWZCAE.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_0_1" src="demos/musiccaps_qamdt/hyperenhance/-hSMzrWZCAE_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/ours/-hSMzrWZCAE.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_0_2" src="demos/musiccaps_qamdt/ours/-hSMzrWZCAE_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/audiosr/-hSMzrWZCAE.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_0_3" src="demos/musiccaps_qamdt/audiosr/-hSMzrWZCAE_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/low/-m9pH0WXQto.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_1_0" src="demos/musiccaps_qamdt/low/-m9pH0WXQto_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/hyperenhance/-m9pH0WXQto.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_1_1" src="demos/musiccaps_qamdt/hyperenhance/-m9pH0WXQto_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/ours/-m9pH0WXQto.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_1_2" src="demos/musiccaps_qamdt/ours/-m9pH0WXQto_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/audiosr/-m9pH0WXQto.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_1_3" src="demos/musiccaps_qamdt/audiosr/-m9pH0WXQto_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/low/00xURU_-ffC4.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_2_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_2_0" src="demos/musiccaps_qamdt/low/00xURU_-ffC4_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/hyperenhance/00xURU_-ffC4.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_2_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_2_1" src="demos/musiccaps_qamdt/hyperenhance/00xURU_-ffC4_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/ours/00xURU_-ffC4.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_2_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_2_2" src="demos/musiccaps_qamdt/ours/00xURU_-ffC4_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/musiccaps_qamdt/audiosr/00xURU_-ffC4.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_6_2_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_6_2_3" src="demos/musiccaps_qamdt/audiosr/00xURU_-ffC4_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">MaskGCT on LibriSpeech, 24kHz input</h2>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/low/spk_10_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_0_0" src="demos/librispeech_maskgct/low/spk_10_wav_3_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/hyperenhance/spk_10_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_0_1" src="demos/librispeech_maskgct/hyperenhance/spk_10_wav_3_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/ours/spk_10_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_0_2" src="demos/librispeech_maskgct/ours/spk_10_wav_3_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/audiosr/spk_10_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_0_3" src="demos/librispeech_maskgct/audiosr/spk_10_wav_3_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/low/spk_11_wav_1.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_1_0" src="demos/librispeech_maskgct/low/spk_11_wav_1_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/hyperenhance/spk_11_wav_1.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_1_1" src="demos/librispeech_maskgct/hyperenhance/spk_11_wav_1_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/ours/spk_11_wav_1.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_1_2" src="demos/librispeech_maskgct/ours/spk_11_wav_1_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/audiosr/spk_11_wav_1.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_1_3" src="demos/librispeech_maskgct/audiosr/spk_11_wav_1_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+
+      <div class="audio-row">
+        <p class="row-label"><b>Low</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/low/spk_5_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_2_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_2_0" src="demos/librispeech_maskgct/low/spk_5_wav_3_spectrogram.png" loading="lazy" alt="Low spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/hyperenhance/spk_5_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_2_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_2_1" src="demos/librispeech_maskgct/hyperenhance/spk_5_wav_3_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/ours/spk_5_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_2_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_2_2" src="demos/librispeech_maskgct/ours/spk_5_wav_3_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/librispeech_maskgct/audiosr/spk_5_wav_3.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_7_2_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_7_2_3" src="demos/librispeech_maskgct/audiosr/spk_5_wav_3_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section demo-section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Comparison with A2SB&#x27;s Demo Page, 8kHz input</h2>
+    <div class="box audio-box">
+      <h3 class="subtitle is-5">Audio 1</h3>
+      <div class="audio-row">
+        <p class="row-label"><b>Input</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/1_input.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_0_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_0_0" src="demos/a2sb/1_input_spectrogram.png" loading="lazy" alt="Input spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/1_audiosr.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_0_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_0_1" src="demos/a2sb/1_audiosr_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>A2SB</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/1_a2sb.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_0_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_0_2" src="demos/a2sb/1_a2sb_spectrogram.png" loading="lazy" alt="A2SB spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AUDIT</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/1_audit.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_0_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_0_3" src="demos/a2sb/1_audit_spectrogram.png" loading="lazy" alt="AUDIT spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>CQTDiff</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/1_cqtdiff.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_0_4', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_0_4" src="demos/a2sb/1_cqtdiff_spectrogram.png" loading="lazy" alt="CQTDiff spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/1_ours.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_0_5', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_0_5" src="demos/a2sb/1_ours_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/1_hyperenhance.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_0_6', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_0_6" src="demos/a2sb/1_hyperenhance_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+    <div class="box audio-box">
+      <h3 class="subtitle is-5">Audio 2</h3>
+      <div class="audio-row">
+        <p class="row-label"><b>Input</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/2_input.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_1_0', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_1_0" src="demos/a2sb/2_input_spectrogram.png" loading="lazy" alt="Input spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioSR</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/2_audiosr.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_1_1', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_1_1" src="demos/a2sb/2_audiosr_spectrogram.png" loading="lazy" alt="AudioSR spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>A2SB</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/2_a2sb.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_1_2', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_1_2" src="demos/a2sb/2_a2sb_spectrogram.png" loading="lazy" alt="A2SB spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AUDIT</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/2_audit.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_1_3', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_1_3" src="demos/a2sb/2_audit_spectrogram.png" loading="lazy" alt="AUDIT spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>CQTDiff</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/2_cqtdiff.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_1_4', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_1_4" src="demos/a2sb/2_cqtdiff_spectrogram.png" loading="lazy" alt="CQTDiff spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row">
+        <p class="row-label"><b>AudioLBM</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/2_ours.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_1_5', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_1_5" src="demos/a2sb/2_ours_spectrogram.png" loading="lazy" alt="AudioLBM spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+      <hr>
+      <div class="audio-row is-ours">
+        <p class="row-label is-ours-label"><b>Hyperenhance Preview (ours)</b></p>
+        <div class="is-flex is-align-items-center is-justify-content-space-between audio-controls-row">
+          <audio controls preload="none" src="demos/a2sb/2_hyperenhance.wav" style="width: 70%;"></audio>
+          <button class="button is-link is-light is-medium ml-3" onclick="toggleSpectrogram('spec_8_1_6', this)">See Spectrogram</button>
+        </div>
+        <img id="spec_8_1_6" src="demos/a2sb/2_hyperenhance_spectrogram.png" loading="lazy" alt="Hyperenhance Preview (ours) spectrogram" class="spec-img" style="display: none; width: 100%; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="content has-text-centered">
+    <p>Hyperenhance · Alexey Popov, 2026 · <a href="mailto:yeswecan8@yandex.ru">yeswecan8@yandex.ru</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
